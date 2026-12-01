@@ -574,6 +574,11 @@ ADDRESS_KEYS = (
             '',
             {_semconv.SERVER_ADDRESS: 'localhost', _semconv.SERVER_PORT: 50051},
         ),
+        (
+            AgentInterface(url='ipv4:127.0.0.1:50051', protocol_binding='GRPC'),
+            '',
+            {},
+        ),
         (None, '', {}),
         (
             INTERFACE,
@@ -586,7 +591,14 @@ ADDRESS_KEYS = (
             },
         ),
     ],
-    ids=['full', 'no-port', 'grpc', 'no-interface', 'request-tenant-wins'],
+    ids=[
+        'full',
+        'no-port',
+        'grpc',
+        'grpc-target-name',
+        'no-interface',
+        'request-tenant-wins',
+    ],
 )
 @pytest.mark.asyncio
 async def test_interface_and_tenant_attributes(
@@ -603,6 +615,21 @@ async def test_interface_and_tenant_attributes(
     attributes = only_span(exporter).attributes
     actual = {k: attributes[k] for k in ADDRESS_KEYS if k in attributes}
     assert actual == expected
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        'ipv4:127.0.0.1:50051',
+        'ipv6:[::1]:50051',
+        'unix:relative/socket',
+        'vsock:3:50051',
+        'http://remote:70000',
+    ],
+)
+def test_host_port_ignores_unparseable_urls(url):
+    """URLs that urlparse rejects give no address instead of raising."""
+    assert _semconv.host_port(url) == (None, None)
 
 
 @pytest.mark.parametrize(

@@ -66,8 +66,17 @@ def error_type(error: BaseException) -> str:
 
 
 def host_port(url: str) -> tuple[str | None, int | None]:
-    """Splits an interface URL into its `server.address` and `server.port`."""
+    """Splits an interface URL into its `server.address` and `server.port`.
+
+    Returns `(None, None)` when the URL can't be parsed, for example a gRPC
+    target name such as `ipv4:127.0.0.1:50051`, so that telemetry never fails
+    the call itself.
+    """
     if not url:
         return None, None
-    parsed = urlparse(url if '//' in url else f'//{url}')
-    return parsed.hostname, parsed.port
+    try:
+        parsed = urlparse(url if '//' in url else f'//{url}')
+        address, port = parsed.hostname, parsed.port
+    except ValueError:
+        return None, None
+    return address, port
